@@ -15,7 +15,7 @@ Without `SANITY_PROJECT_ID`, the site builds with sample content from `web/src/l
 - Site: https://dap-drammen-test.netlify.app (Netlify, `STAGING=true`: hidden from search engines, "Testversjon" banner)
 - Studio: https://dap-drammen.sanity.studio (Sanity project `q2241fqs`, dataset `production`)
 - Publishing in the Studio triggers a Netlify rebuild via a Sanity webhook → Netlify build hook.
-- Netlify's free plan only builds private-repo commits from recognized team members, so commits in this repo carry no `Co-Authored-By` trailers.
+- Netlify's free plan blocks Git-triggered builds from this private repo ("Unrecognized Git contributor"), even with GitHub linked. Deploys uploaded with the Netlify CLI work: `npx netlify-cli deploy --build --prod` from the repo root.
 - Re-import the draft content (overwrites Studio edits): `cd studio && node seed/make-seed.ts && npx sanity dataset import seed/content.ndjson production --replace`
 
 At launch: remove `STAGING`, set `SITE_URL` to the real domain, and move the accounts to the workshop.
