@@ -7,4 +7,5 @@ export default defineCliConfig({
   },
   // Hosted at https://<studioHost>.sanity.studio after `npm run deploy`. Change to the workshop's name.
   studioHost: 'dap-drammen',
+  deployment: { appId: 'e1ac2c0zfwar598y3g0xpfx5' },
 });
