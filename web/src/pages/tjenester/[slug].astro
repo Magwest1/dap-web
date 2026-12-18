@@ -1,0 +1,103 @@
+---
+// One page per service that has a longer text in Sanity ("Egen side: utfyllende tekst").
+// Services without it live only on the front page, so there are no thin pages for Google.
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getContent } from '../../lib/sanity';
+import { summarizeWeek } from '../../lib/hours';
+import { businessId } from '../../lib/seo';
+import type { Service } from '../../lib/types';
+
+export async function getStaticPaths() {
+  const { services } = await getContent();
+  return services.filter((s) => s.slug && s.body).map((service) => ({ params: { slug: service.slug }, props: { service } }));
+}
+
+const { service } = Astro.props as { service: Service };
+const { settings: s, services, hours } = await getContent();
+const site = Astro.site!;
+const url = new URL(Astro.url.pathname, site).toString();
+const city = s.address.city;
+const paragraphs = service.body!.split(/\n\s*\n/).filter(Boolean);
+const tel = s.phone.replace(/[^\d+]/g, '');
+const bookUrl = `/?tjeneste=${encodeURIComponent(service.title)}#bestill`;
+const others = services.filter((x) => x._id !== service._id && x.slug && x.body);
+const nok = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
+
+const schema = [{
+  '@type': 'Service',
+  '@id': `${url}#tjeneste`,
+  name: `${service.title} i ${city}`,
+  serviceType: service.title,
+  description: service.seoDescription ?? service.summary,
+  url,
+  provider: { '@id': businessId(site) },
+  areaServed: (s.areaServed?.length ? s.areaServed : [city]).map((name) => ({ '@type': 'Place', name })),
+  ...(service.priceFrom && {
+    offers: { '@type': 'Offer', priceSpecification: { '@type': 'PriceSpecification', minPrice: service.priceFrom, priceCurrency: 'NOK', valueAddedTaxIncluded: true } },
+  }),
+}];
+const breadcrumb = [
+  { name: 'Forside', url: new URL('/', site).toString() },
+  { name: 'Tjenester', url: new URL('/#tjenester', site).toString() },
+  { name: service.title, url },
+];
+---
+<Base title={`${service.title} i ${city}`} description={service.seoDescription ?? `${service.summary} ${s.name}, ${s.address.street}, ${city}. Ring ${s.phone}.`} schema={schema} breadcrumb={breadcrumb}>
+  <article class="section">
+    <div class="container layout">
+      <div class="main">
+        <nav aria-label="Brødsmuler" class="crumbs">
+          <a href="/">Forside</a><span aria-hidden="true">/</span><a href="/#tjenester">Tjenester</a><span aria-hidden="true">/</span><span aria-current="page">{service.title}</span>
+        </nav>
+        <p class="eyebrow">{s.name} · {city}</p>
+        <h1>{service.title} i {city}</h1>
+        <p class="lead">{service.summary}</p>
+        <div class="body">{paragraphs.map((p) => <p>{p}</p>)}</div>
+        <div class="actions">
+          <a class="btn btn--primary" href={bookUrl}><Icon name="calendar" />Bestill {service.title.toLowerCase()}</a>
+          <a class="btn btn--ghost" href={`tel:${tel}`}><Icon name="phone" />{s.phone}</a>
+        </div>
+      </div>
+
+      <aside class="side">
+        <div class="card">
+          <h2>Pris</h2>
+          <p class="price">{service.priceFrom ? <>fra <strong>{nok.format(service.priceFrom)},-</strong></> : service.priceNote ?? 'Be om pris'}</p>
+          <p>Du får alltid pris før vi starter.</p>
+        </div>
+        <div class="card">
+          <h2>Her finner du oss</h2>
+          <address>{s.name}<br />{s.address.street}<br />{s.address.postalCode} {city}</address>
+          <p>{summarizeWeek(hours)}</p>
+          {s.gettingHere?.station && <p>{s.gettingHere.walkMinutes} min å gå fra {s.gettingHere.station}.</p>}
+          <a href="/#veibeskrivelse">Kart og veibeskrivelse →</a>
+        </div>
+        {others.length > 0 && (
+          <div class="card">
+            <h2>Andre tjenester</h2>
+            <ul>{others.map((o) => <li><a href={`/tjenester/${o.slug}/`}>{o.title} i {city}</a></li>)}</ul>
+          </div>
+        )}
+      </aside>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .layout { display: grid; grid-template-columns: 1.6fr 1fr; gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+  .main { display: grid; gap: 1.25rem; }
+  .crumbs { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .875rem; color: var(--ink-2); margin-bottom: 1rem; }
+  .crumbs a { color: var(--ink-2); }
+  .lead { font-size: 1.3rem; color: var(--ink); }
+  .body { display: grid; gap: 1rem; color: var(--ink-2); font-size: 1.125rem; max-width: 40rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+  .side { display: grid; gap: 1rem; position: sticky; top: 6.5rem; }
+  .card { padding: 1.5rem; border-radius: var(--radius); background: var(--surface); display: grid; gap: .5rem; }
+  .card h2 { font-size: 1.0625rem; letter-spacing: -0.01em; }
+  .card p, .card address { color: var(--ink-2); font-style: normal; font-size: .9688rem; }
+  .card a { font-weight: 600; text-decoration: none; }
+  .card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+  .price strong { font-size: 1.5rem; color: var(--ink); }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } .side { position: static; } }
+</style>

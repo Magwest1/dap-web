@@ -1,0 +1,105 @@
+---
+import Icon from './Icon.astro';
+import { imageUrl } from '../lib/sanity';
+import { summarizeWeek } from '../lib/hours';
+import type { Employee, OpeningHours, SiteSettings } from '../lib/types';
+
+interface Props { settings: SiteSettings; employees: Employee[]; hours: OpeningHours }
+const { settings: s, employees, hours } = Astro.props;
+
+// Plain, quotable facts: what Google's AI answers, ChatGPT and Perplexity look for.
+const facts: [string, string][] = [
+  ['Navn', `${s.name} Bilverksted`],
+  ...(s.previousNames?.length ? [['Tidligere navn', s.previousNames[0]] as [string, string]] : []),
+  ['Adresse', `${s.address.street}, ${s.address.postalCode} ${s.address.city}`],
+  ['Telefon', s.phone],
+  ['Åpningstider', summarizeWeek(hours)],
+  ...(s.gettingHere?.station ? [['Kollektivt', `${s.gettingHere.walkMinutes ? `${s.gettingHere.walkMinutes} min gange fra ` : ''}${s.gettingHere.station}`] as [string, string]] : []),
+  ...(s.foundingYear ? [['Etablert', String(s.foundingYear)] as [string, string]] : []),
+  ...(s.employeeCount ? [['Ansatte', String(s.employeeCount)] as [string, string]] : []),
+  ...(s.googleRating ? [['Google-vurdering', `${s.googleRating.rating.toLocaleString('nb-NO', { minimumFractionDigits: 1 })} av 5 (${s.googleRating.count} omtaler)`] as [string, string]] : []),
+  ['Org.nr.', s.orgNumber],
+];
+const paragraphs = s.aboutText.split(/\n\s*\n/).filter(Boolean);
+const initials = (name: string) => name.split(' ').map((p) => p[0]).slice(0, 2).join('');
+---
+<section class="section" id="om-oss">
+  <div class="container">
+    <div class="about reveal">
+      <div class="section-head">
+        <p class="eyebrow">Om oss</p>
+        <h2>{s.aboutTitle}</h2>
+      </div>
+      <div class="about__body">
+        {paragraphs.map((p) => <p>{p}</p>)}
+        <div class="facts">
+          <h3>Fakta om {s.name}</h3>
+          <dl>
+            {facts.map(([k, v]) => (<div><dt>{k}</dt><dd>{v}</dd></div>))}
+          </dl>
+        </div>
+        {s.certifications.length > 0 && (
+          <ul class="certs">
+            {s.certifications.map((c) => <li><Icon name="shield" />{c}</li>)}
+          </ul>
+        )}
+      </div>
+    </div>
+
+    {employees.length > 0 && (
+      <>
+        <h3 class="team__title reveal">Menneskene på verkstedet</h3>
+        <ul class="team">
+          {employees.map((e) => {
+            const photo = imageUrl(e.photo, 600, 750);
+            return (
+              <li class="person reveal">
+                {photo ? (
+                  <img src={photo} alt={e.photo?.alt ?? e.name} width="600" height="750" loading="lazy" />
+                ) : (
+                  <div class="person__placeholder" aria-hidden="true">{initials(e.name)}</div>
+                )}
+                <div class="person__text">
+                  <strong>{e.name}</strong>
+                  <span>{e.role}</span>
+                  {e.bio && <p>{e.bio}</p>}
+                  {e.certifications && e.certifications.length > 0 && (
+                    <p class="person__tags">{e.certifications.map((c) => <span>{c}</span>)}</p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    )}
+  </div>
+</section>
+
+<style>
+  .about { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 5rem); }
+  .about .section-head { margin-bottom: 0; }
+  .about__body { display: grid; gap: 1.25rem; color: var(--ink-2); font-size: 1.125rem; align-content: start; }
+  .facts { margin-top: .75rem; padding: 1.5rem; border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+  .facts h3 { font-size: 1.0625rem; margin-bottom: .75rem; }
+  .facts dl { margin: 0; display: grid; gap: 0; font-size: .9688rem; }
+  .facts dl > div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+  .facts dt { color: var(--ink-2); }
+  .facts dd { margin: 0; font-weight: 550; }
+  @media (max-width: 480px) { .facts dl > div { grid-template-columns: 1fr; gap: .1rem; } }
+  .certs { list-style: none; padding: 0; margin: .75rem 0 0; display: grid; gap: .625rem; color: var(--ink); font-size: 1rem; }
+  .certs li { display: flex; gap: .625rem; align-items: center; }
+  .certs :global(svg) { width: 1.25rem; height: 1.25rem; color: var(--ok); flex: none; }
+
+  .team__title { margin: clamp(4rem, 8vw, 6rem) 0 1.75rem; font-size: 1.5rem; }
+  .team { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.5rem; }
+  .person img, .person__placeholder { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); background: var(--surface-2); }
+  .person__placeholder { display: grid; place-items: center; font-size: 3rem; font-weight: 650; letter-spacing: -0.03em; color: #b4aea3; }
+  .person__text { display: grid; gap: .15rem; padding-top: 1rem; }
+  .person__text > span { color: var(--accent-strong); font-weight: 550; font-size: .9375rem; }
+  .person__text p { color: var(--ink-2); font-size: .9375rem; margin-top: .4rem; }
+  .person__tags { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .person__tags span { font-size: .75rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; background: var(--surface-2); color: var(--ink); }
+
+  @media (max-width: 860px) { .about { grid-template-columns: 1fr; } }
+</style>

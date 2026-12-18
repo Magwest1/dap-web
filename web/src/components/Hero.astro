@@ -1,0 +1,204 @@
+---
+import Icon from './Icon.astro';
+import { imageUrl } from '../lib/sanity';
+import type { SiteSettings } from '../lib/types';
+
+interface Props { settings: SiteSettings }
+const { settings: s } = Astro.props;
+
+const images = (s.heroImages ?? [])
+  .map((img) => ({ src: imageUrl(img, 1600, 1200), alt: img.alt ?? '', caption: img.caption }))
+  .filter((i) => i.src);
+// Until real photos are uploaded, show placeholder slides so the layout is visible.
+const placeholders = ['Verkstedet', 'Teamet', 'Elbil og dekk'];
+const slideCount = images.length || placeholders.length;
+---
+<section class="hero">
+  <div class="container hero__grid">
+    <div class="hero__text">
+      <p class="eyebrow">{s.address.city}{s.previousNames?.[0] && <span class="hero__formerly">· tidligere {s.previousNames[0]}</span>}</p>
+      <h1>{s.tagline}</h1>
+      <p class="hero__intro">{s.intro}</p>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#bestill"><Icon name="calendar" />Bestill time</a>
+        <a class="btn btn--ghost" href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" />{s.phone}</a>
+      </div>
+      {s.googleRating && (
+        <p class="hero__rating">
+          <span class="stars" aria-hidden="true">{[1, 2, 3, 4, 5].map(() => <Icon name="star" />)}</span>
+          <strong>{s.googleRating.rating.toLocaleString('nb-NO', { minimumFractionDigits: 1 })}</strong> av 5 på Google · {s.googleRating.count} omtaler
+        </p>
+      )}
+    </div>
+
+    <div class="hero__media">
+      <div class="carousel" data-carousel aria-roledescription="karusell" aria-label="Bilder fra verkstedet">
+        <ul class="carousel__track" data-track>
+          {images.length > 0
+            ? images.map((img, i) => (
+                <li class="slide" aria-roledescription="lysbilde" aria-label={`${i + 1} av ${slideCount}`}>
+                  <img src={img.src} alt={img.alt} width="1600" height="1200" {...(i === 0 ? { fetchpriority: 'high' } : { loading: 'lazy' })} />
+                  {img.caption && <span class="slide__caption">{img.caption}</span>}
+                </li>
+              ))
+            : placeholders.map((label, i) => (
+                <li class={`slide slide--placeholder slide--p${i}`} aria-roledescription="lysbilde" aria-label={`${i + 1} av ${slideCount}`}>
+                  <Icon name="car" />
+                  <span>{label}<small>Bilde lastes opp i Sanity</small></span>
+                </li>
+              ))}
+        </ul>
+
+        {slideCount > 1 && (
+          <>
+            <button type="button" class="carousel__btn carousel__btn--prev" data-prev aria-label="Forrige bilde"><Icon name="arrow" /></button>
+            <button type="button" class="carousel__btn carousel__btn--next" data-next aria-label="Neste bilde"><Icon name="arrow" /></button>
+            <div class="carousel__dots" role="group" aria-label="Velg bilde">
+              {Array.from({ length: slideCount }).map((_, i) => (
+                <button type="button" data-dot={i} aria-label={`Vis bilde ${i + 1}`} aria-current={i === 0 ? 'true' : undefined}></button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div class="hero__badge">
+        <Icon name="shield" />
+        <div>
+          <strong>Godkjent verksted</strong>
+          <span>Service beholder garantien</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {s.perks.length > 0 && (
+    <div class="container">
+      <ul class="perks">
+        {s.perks.map((p) => (
+          <li><strong>{p.title}</strong><span>{p.text}</span></li>
+        ))}
+      </ul>
+    </div>
+  )}
+</section>
+
+<script>
+  // Swipeable scroll-snap carousel. Auto-advances gently; stops for good once the visitor interacts,
+  // pauses on hover/focus or when the tab is hidden, and never moves with reduced motion.
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-track]')!;
+    const slides = [...track.children] as HTMLElement[];
+    const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-dot]')];
+    if (slides.length < 2) return;
+
+    let index = 0;
+    const go = (i: number) => {
+      index = (i + slides.length) % slides.length;
+      track.scrollTo({ left: slides[index].offsetLeft, behavior: 'smooth' });
+    };
+
+    // Keep dots in sync with whatever slide is in view (also after swiping).
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        index = slides.indexOf(e.target as HTMLElement);
+        dots.forEach((d, i) => (i === index ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')));
+      }),
+      { root: track, threshold: 0.6 },
+    );
+    slides.forEach((s) => io.observe(s));
+
+    let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let paused = false;
+    const stop = () => { stopped = true; };
+    root.querySelector('[data-prev]')?.addEventListener('click', () => { stop(); go(index - 1); });
+    root.querySelector('[data-next]')?.addEventListener('click', () => { stop(); go(index + 1); });
+    dots.forEach((d, i) => d.addEventListener('click', () => { stop(); go(i); }));
+    track.addEventListener('pointerdown', stop);
+    track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop(); }, { passive: true });
+    root.addEventListener('mouseenter', () => (paused = true));
+    root.addEventListener('mouseleave', () => (paused = false));
+    root.addEventListener('focusin', () => (paused = true));
+    root.addEventListener('focusout', () => (paused = false));
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { stop(); go(index + 1); }
+      if (e.key === 'ArrowLeft') { stop(); go(index - 1); }
+    });
+
+    setInterval(() => { if (!stopped && !paused && !document.hidden) go(index + 1); }, 6000);
+  });
+</script>
+
+<style>
+  .hero { padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(3rem, 7vw, 5rem); }
+  .hero__grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .hero__text { display: grid; gap: 1.5rem; }
+  .hero__formerly { color: var(--ink-2); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .hero__intro { font-size: clamp(1.125rem, 1.6vw, 1.3rem); color: var(--ink-2); max-width: 34rem; }
+  .hero__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+  .hero__rating { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; font-size: .9375rem; color: var(--ink-2); }
+  .hero__rating strong { color: var(--ink); }
+  .stars { display: inline-flex; color: #f59f00; }
+  .stars :global(svg) { width: 1rem; height: 1rem; }
+
+  .hero__media { position: relative; }
+
+  .carousel { position: relative; border-radius: var(--radius); overflow: hidden; background: var(--dark); }
+  .carousel__track {
+    display: flex; margin: 0; padding: 0; list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  .carousel__track::-webkit-scrollbar { display: none; }
+  .slide { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; scroll-snap-stop: always; }
+  .slide img { width: 100%; height: 100%; object-fit: cover; }
+  .slide__caption {
+    position: absolute; left: 1rem; top: 1rem; padding: .4rem .8rem; border-radius: 999px;
+    background: rgb(21 24 28 / .7); color: #fff; font-size: .8125rem; font-weight: 600; backdrop-filter: blur(6px);
+  }
+
+  .slide--placeholder { display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; color: var(--on-dark); }
+  .slide--placeholder :global(svg) { width: 4rem; height: 4rem; stroke-width: 1.25; opacity: .9; }
+  .slide--placeholder span { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+  .slide--placeholder small { display: block; font-size: .875rem; font-weight: 400; color: var(--on-dark-2); margin-top: .25rem; }
+  .slide--p0 { background: radial-gradient(120% 90% at 85% 10%, color-mix(in srgb, var(--accent) 35%, transparent), transparent 55%), linear-gradient(160deg, var(--dark-2), var(--dark)); }
+  .slide--p1 { background: radial-gradient(110% 90% at 15% 90%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 55%), linear-gradient(200deg, var(--dark-2), var(--dark)); }
+  .slide--p2 { background: radial-gradient(120% 100% at 50% 0%, rgb(76 110 245 / .3), transparent 60%), linear-gradient(180deg, var(--dark-2), var(--dark)); }
+
+  .carousel__btn {
+    position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center;
+    width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgb(255 255 255 / .88); color: var(--ink); box-shadow: 0 4px 16px rgb(0 0 0 / .18);
+    opacity: 0; transition: opacity .2s ease, background .15s ease;
+  }
+  .carousel__btn :global(svg) { width: 1.2rem; height: 1.2rem; }
+  .carousel__btn--prev { left: .875rem; }
+  .carousel__btn--prev :global(svg) { rotate: 180deg; }
+  .carousel__btn--next { right: .875rem; }
+  .carousel__btn:hover { background: #fff; }
+  .carousel:hover .carousel__btn, .carousel__btn:focus-visible { opacity: 1; }
+  @media (hover: none) { .carousel__btn { display: none; } }
+
+  .carousel__dots { position: absolute; right: 1rem; bottom: 1rem; display: flex; gap: .4rem; padding: .45rem .6rem; border-radius: 999px; background: rgb(21 24 28 / .45); backdrop-filter: blur(6px); }
+  .carousel__dots button { width: .5rem; height: .5rem; padding: 0; border: 0; border-radius: 999px; background: rgb(255 255 255 / .5); cursor: pointer; transition: width .25s ease, background .25s ease; }
+  .carousel__dots button[aria-current='true'] { width: 1.4rem; background: #fff; }
+
+  .hero__badge {
+    position: absolute; left: -1.25rem; bottom: 1.5rem; z-index: 2; display: flex; gap: .75rem; align-items: center;
+    background: var(--surface); padding: .875rem 1.125rem; border-radius: 14px; box-shadow: 0 12px 40px rgb(21 24 28 / .14);
+    font-size: .875rem; line-height: 1.35;
+  }
+  .hero__badge :global(svg) { width: 1.75rem; height: 1.75rem; color: var(--ok); flex: none; }
+  .hero__badge span { display: block; color: var(--ink-2); }
+
+  .perks { list-style: none; padding: 0; margin: clamp(3rem, 6vw, 4.5rem) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); border-top: 1px solid var(--line); }
+  .perks li { display: grid; gap: .25rem; padding: 1.5rem 1.5rem 0 0; }
+  .perks strong { font-size: 1.0625rem; }
+  .perks span { color: var(--ink-2); font-size: .9375rem; }
+
+  @media (max-width: 860px) {
+    .hero__grid { grid-template-columns: 1fr; }
+    .hero__media { order: -1; }
+    .hero__badge { display: none; }
+  }
+</style>

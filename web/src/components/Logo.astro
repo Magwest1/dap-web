@@ -1,0 +1,23 @@
+---
+// DAP wordmark: gold on black, set in Michroma (a free, wide geometric face in the spirit of Porsche Design's lettering).
+interface Props { size?: 'md' | 'lg'; class?: string }
+const { size = 'md', class: className } = Astro.props;
+---
+<span class:list={['logo-mark', `logo-mark--${size}`, className]} aria-label="DAP" role="img"><span aria-hidden="true">DAP</span></span>
+
+<style>
+  .logo-mark {
+    display: inline-grid; place-items: center;
+    background: #0b0b0c; border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgb(201 164 76 / .35);
+    font-family: 'Michroma', var(--font); font-weight: 400; line-height: 1;
+    letter-spacing: .22em;
+  }
+  .logo-mark span {
+    background: var(--gold-metal); -webkit-background-clip: text; background-clip: text; color: transparent;
+    /* letter-spacing adds space after the last letter too: pull it back so the word sits centred */
+    margin-right: -.22em;
+  }
+  .logo-mark--md { font-size: 1.0625rem; padding: .62rem .9rem .58rem; }
+  .logo-mark--lg { font-size: 1.5rem; padding: .85rem 1.25rem .8rem; }
+</style>

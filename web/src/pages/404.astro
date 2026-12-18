@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="Fant ikke siden" noindex>
+  <section class="section">
+    <div class="container narrow">
+      <p class="eyebrow">404</p>
+      <h1>Her var det tomt.</h1>
+      <p>Siden finnes ikke, eller den har flyttet.</p>
+      <a class="btn btn--primary" href="/">Til forsiden</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .narrow { max-width: 44rem; display: grid; gap: 1.5rem; justify-items: start; }
+  .narrow p:not(.eyebrow) { font-size: 1.1875rem; color: var(--ink-2); }
+</style>

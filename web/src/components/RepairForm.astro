@@ -1,0 +1,164 @@
+---
+// Repair request form handled by Netlify Forms: Netlify detects `data-netlify` in the built HTML,
+// stores submissions and emails them to the addresses set under Site configuration → Forms → Notifications.
+// To switch to branded email later, point `action` at a Netlify Function that sends via Resend/Brevo.
+import Icon from './Icon.astro';
+import type { Service } from '../lib/types';
+
+interface Props { services: Service[] }
+// The choices mirror the services in Sanity, so a click on a service card can tick the matching box.
+const serviceOptions = [...Astro.props.services.map((s) => s.title), 'Annet'];
+---
+<section class="section" id="bestill">
+  <div class="container wrap">
+    <div class="intro reveal">
+      <p class="eyebrow">Bestill time</p>
+      <h2>Send oss en forespørsel</h2>
+      <p>Fortell oss hva bilen trenger, så ringer vi deg tilbake innen én arbeidsdag med pris og ledig tid.</p>
+      <ul class="steps">
+        <li><span>1</span>Send skjemaet</li>
+        <li><span>2</span>Vi ringer med pris og tid</li>
+        <li><span>3</span>Du leverer bilen</li>
+      </ul>
+    </div>
+
+    <form
+      class="form reveal"
+      name="verkstedforesporsel"
+      method="POST"
+      action="/takk/"
+      enctype="multipart/form-data"
+      data-netlify="true"
+      netlify-honeypot="firma"
+    >
+      <input type="hidden" name="form-name" value="verkstedforesporsel" />
+      <p class="sr-only" aria-hidden="true"><label>Ikke fyll ut dette feltet: <input name="firma" tabindex="-1" autocomplete="off" /></label></p>
+
+      <div class="row">
+        <label class="field">
+          <span>Navn</span>
+          <input name="navn" autocomplete="name" required />
+        </label>
+        <label class="field">
+          <span>Telefon</span>
+          <input name="telefon" type="tel" autocomplete="tel" inputmode="tel" required />
+        </label>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          <span>E-post</span>
+          <input name="email" type="email" autocomplete="email" />
+        </label>
+        <label class="field">
+          <span>Registreringsnummer</span>
+          <input name="regnr" class="regnr" placeholder="AB 12345" autocapitalize="characters" pattern="[A-Za-zÆØÅæøå]{2}\s?\d{4,5}" title="To bokstaver og fire–fem tall, f.eks. AB 12345" required />
+        </label>
+      </div>
+
+      <fieldset class="field">
+        <legend>Hva gjelder det?</legend>
+        <div class="chips">
+          {serviceOptions.map((o) => (
+            <label class="chip"><input type="checkbox" name="tjenester[]" value={o} /><span>{o}</span></label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div class="row">
+        <label class="field">
+          <span>Ønsket dato <em>(valgfritt)</em></span>
+          <input name="onsket_dato" type="date" />
+        </label>
+        <label class="field">
+          <span>Kilometerstand <em>(valgfritt)</em></span>
+          <input name="km" inputmode="numeric" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Beskriv problemet eller ønsket</span>
+        <textarea name="beskrivelse" rows="4" placeholder="F.eks. «Motorlampen lyser og bilen hakker ved akselerasjon.»"></textarea>
+      </label>
+
+      <label class="field">
+        <span>Bilde <em>(valgfritt, maks 8 MB)</em></span>
+        <input name="bilde" type="file" accept="image/*" />
+      </label>
+
+      <div class="checks">
+        <label><input type="checkbox" name="laanebil" value="Ja" /> Jeg trenger lånebil</label>
+        <label><input type="checkbox" name="henting" value="Ja" /> Ønsker henting og levering</label>
+      </div>
+
+      <p class="consent">Vi bruker opplysningene kun til å svare på henvendelsen. Les <a href="/personvern/">personvernerklæringen</a>.</p>
+
+      <button class="btn btn--primary submit" type="submit">Send forespørsel <Icon name="arrow" /></button>
+    </form>
+  </div>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('form[name="verkstedforesporsel"]');
+
+  function preselect(service: string) {
+    const box = [...form!.querySelectorAll<HTMLInputElement>('input[name="tjenester[]"]')].find((i) => i.value === service);
+    if (!box) return;
+    box.checked = true;
+    const chip = box.closest('.chip');
+    chip?.classList.remove('flash');
+    void (chip as HTMLElement | null)?.offsetWidth; // restart the animation
+    chip?.classList.add('flash');
+  }
+
+  if (form) {
+    document.querySelectorAll<HTMLAnchorElement>('a[data-service]').forEach((a) =>
+      a.addEventListener('click', () => preselect(a.dataset.service!)),
+    );
+    // Also supports links like /?tjeneste=EU-kontroll#bestill from ads, Google or social media.
+    const fromUrl = new URLSearchParams(location.search).get('tjeneste');
+    if (fromUrl) preselect(fromUrl);
+  }
+</script>
+
+<style>
+  .wrap { display: grid; grid-template-columns: 1fr 1.35fr; gap: clamp(2.5rem, 6vw, 5rem); align-items: start; }
+  .intro { display: grid; gap: 1.25rem; position: sticky; top: 7rem; }
+  .intro > p:not(.eyebrow) { color: var(--ink-2); font-size: 1.125rem; }
+  .steps { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; gap: .875rem; }
+  .steps li { display: flex; gap: .875rem; align-items: center; font-weight: 550; }
+  .steps span { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--ink); color: var(--bg); font-size: .875rem; font-weight: 700; }
+
+  .form { display: grid; gap: 1.25rem; background: var(--surface); padding: clamp(1.5rem, 4vw, 2.5rem); border-radius: calc(var(--radius) + 6px); box-shadow: 0 1px 0 var(--line), 0 24px 60px -30px rgb(21 24 28 / .25); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .field { display: grid; gap: .45rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+  .field > span, .field legend { font-weight: 600; font-size: .9375rem; padding: 0; }
+  .field em { font-style: normal; font-weight: 400; color: var(--ink-2); }
+  input:not([type='checkbox']), textarea {
+    width: 100%; font: inherit; color: inherit; padding: .8rem 1rem; border-radius: var(--radius-sm);
+    border: 1.5px solid var(--line); background: var(--bg); transition: border-color .15s ease, background .15s ease;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--ink); background: var(--surface); }
+  input[type='file'] { padding: .6rem; }
+  .regnr { text-transform: uppercase; font-weight: 650; letter-spacing: .06em; }
+  textarea { resize: vertical; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .45rem; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-block; padding: .5rem .95rem; border-radius: 999px; border: 1.5px solid var(--line); font-size: .9375rem; font-weight: 500; cursor: pointer; user-select: none; transition: all .15s ease; }
+  .chip span:hover { border-color: var(--ink-2); }
+  .chip input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .chip.flash span { animation: chip-flash 1.4s ease .5s both; }
+  @keyframes chip-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent); } }
+  .chip input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .checks { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; font-size: .9688rem; }
+  .checks label { display: inline-flex; gap: .55rem; align-items: center; cursor: pointer; }
+  .checks input { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); }
+
+  .consent { font-size: .875rem; color: var(--ink-2); }
+  .submit { justify-self: start; min-height: 3.25rem; padding-inline: 1.75rem; }
+
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } .intro { position: static; } }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } .submit { justify-self: stretch; } }
+</style>

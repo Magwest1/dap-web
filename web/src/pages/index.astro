@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Services from '../components/Services.astro';
+import About from '../components/About.astro';
+import ReviewsFaq from '../components/ReviewsFaq.astro';
+import HoursContact from '../components/HoursContact.astro';
+import RepairForm from '../components/RepairForm.astro';
+import Directions from '../components/Directions.astro';
+import { getContent } from '../lib/sanity';
+import { faqNode } from '../lib/seo';
+
+const { settings, services, employees, hours, faqs, reviews } = await getContent();
+const home = new URL('/', Astro.site).toString();
+const schema = faqs.length ? [faqNode(faqs, home)] : [];
+---
+<Base schema={schema}>
+  <Hero settings={settings} />
+  <Services services={services} city={settings.address.city} />
+  <About settings={settings} employees={employees} hours={hours} />
+  <ReviewsFaq settings={settings} reviews={reviews} faqs={faqs} />
+  <HoursContact settings={settings} hours={hours} />
+  <Directions settings={settings} />
+  <RepairForm services={services} />
+</Base>

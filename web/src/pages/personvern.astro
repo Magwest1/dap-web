@@ -1,0 +1,36 @@
+---
+// Template privacy policy. Review with the workshop before launch: it must match what they actually do.
+import Base from '../layouts/Base.astro';
+import { getContent } from '../lib/sanity';
+const { settings: s } = await getContent();
+---
+<Base title="Personvernerklæring" description={`Hvordan ${s.name} behandler personopplysninger.`}>
+  <article class="section">
+    <div class="container prose">
+      <p class="eyebrow">Personvern</p>
+      <h1>Personvernerklæring</h1>
+      <p>{s.name} (org.nr. {s.orgNumber}) er behandlingsansvarlig for personopplysningene som samles inn via dette nettstedet.</p>
+
+      <h2>Hva vi samler inn</h2>
+      <p>Når du sender en forespørsel via skjemaet, mottar vi opplysningene du fyller inn: navn, telefonnummer, e-post, registreringsnummer, beskrivelse av oppdraget og eventuelt bilde. Opplysningene brukes kun til å besvare henvendelsen og utføre oppdraget (behandlingsgrunnlag: avtale, GDPR art. 6 nr. 1 b).</p>
+
+      <h2>Hvem behandler opplysningene</h2>
+      <p>Skjemaet driftes av Netlify, Inc., som lagrer innsendingene på våre vegne under en databehandleravtale. Netlify kan lagre data utenfor EØS; overføringen er sikret med EUs standard personvernbestemmelser. Innholdet på nettsiden forvaltes i Sanity.</p>
+
+      <h2>Hvor lenge</h2>
+      <p>Forespørsler slettes fra skjemaløsningen senest 12 måneder etter mottak. Opplysninger knyttet til utført arbeid oppbevares så lenge bokføringsloven krever.</p>
+
+      <h2>Informasjonskapsler og statistikk</h2>
+      <p>Nettstedet bruker ikke informasjonskapsler til sporing eller markedsføring. Eventuell besøksstatistikk samles inn anonymt uten informasjonskapsler. Kartet på forsiden lastes fra OpenStreetMap, som mottar IP-adressen din for å vise kartet, men ikke setter sporingskapsler.</p>
+
+      <h2>Dine rettigheter</h2>
+      <p>Du kan be om innsyn, retting eller sletting av opplysningene dine ved å kontakte oss på <a href={`mailto:${s.email}`}>{s.email}</a>. Du kan også klage til <a href="https://www.datatilsynet.no" rel="noopener">Datatilsynet</a>.</p>
+    </div>
+  </article>
+</Base>
+<style>
+  .prose { max-width: 44rem; display: grid; gap: 1.1rem; }
+  .prose h1 { margin-bottom: .5rem; }
+  .prose h2 { font-size: 1.375rem; margin-top: 1.25rem; }
+  .prose p { color: var(--ink-2); }
+</style>

@@ -1,0 +1,82 @@
+---
+import Icon from './Icon.astro';
+import type { Faq, Review, SiteSettings } from '../lib/types';
+
+interface Props { settings: SiteSettings; reviews: Review[]; faqs: Faq[] }
+const { settings: s, reviews, faqs } = Astro.props;
+---
+{(reviews.length > 0 || s.googleRating) && (
+  <section class="section section--surface" aria-labelledby="omtaler">
+    <div class="container">
+      <div class="head reveal">
+        <div class="section-head">
+          <p class="eyebrow">Kundene sier</p>
+          <h2 id="omtaler">Hva kundene sier om {s.name}</h2>
+        </div>
+        {s.googleRating && (
+          <a class="rating" href={s.googleRating.url ?? '#'} target="_blank" rel="noopener">
+            <strong>{s.googleRating.rating.toLocaleString('nb-NO', { minimumFractionDigits: 1 })}</strong>
+            <span><span class="stars">{[1, 2, 3, 4, 5].map(() => <Icon name="star" />)}</span>{s.googleRating.count} omtaler på Google</span>
+          </a>
+        )}
+      </div>
+      {reviews.length === 0 && s.googleRating?.url && (
+        <a class="btn btn--primary reveal" href={s.googleRating.url} target="_blank" rel="noopener">Les omtalene på Google <Icon name="arrow" /></a>
+      )}
+      {reviews.length > 0 && <ul class="reviews">
+        {reviews.map((r) => (
+          <li class="reveal">
+            <span class="stars" aria-label={`${r.rating} av 5 stjerner`}>{Array.from({ length: r.rating }).map(() => <Icon name="star" />)}</span>
+            <blockquote>«{r.text}»</blockquote>
+            <p>— {r.author}</p>
+          </li>
+        ))}
+      </ul>}
+    </div>
+  </section>
+)}
+
+{faqs.length > 0 && (
+  <section class="section" aria-labelledby="sporsmal">
+    <div class="container faq-wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">Ofte stilte spørsmål</p>
+        <h2 id="sporsmal">Spørsmål om {s.name}</h2>
+      </div>
+      <div class="faq reveal">
+        {faqs.map((f) => (
+          <details>
+            <summary>{f.question}<Icon name="plus" /></summary>
+            <p>{f.answer}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+  .head .section-head { margin: 0; }
+  .rating { display: flex; align-items: center; gap: .9rem; text-decoration: none; }
+  .rating > strong { font-size: 3rem; letter-spacing: -0.04em; line-height: 1; }
+  .rating > span { display: grid; gap: .2rem; color: var(--ink-2); font-size: .9375rem; }
+  .stars { display: inline-flex; color: #f59f00; }
+  .stars :global(svg) { width: 1.05rem; height: 1.05rem; }
+
+  .reviews { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  .reviews li { display: grid; gap: 1rem; align-content: start; padding: 1.75rem; border-radius: var(--radius); background: var(--bg); }
+  .reviews blockquote { margin: 0; font-size: 1.1875rem; line-height: 1.45; letter-spacing: -0.01em; font-weight: 500; }
+  .reviews p { color: var(--ink-2); font-size: .9375rem; }
+
+  .faq-wrap { display: grid; grid-template-columns: 1fr 1.6fr; gap: clamp(2rem, 6vw, 5rem); }
+  .faq { border-top: 1px solid var(--line); }
+  .faq details { border-bottom: 1px solid var(--line); }
+  .faq summary { display: flex; justify-content: space-between; gap: 1rem; align-items: center; padding: 1.35rem 0; cursor: pointer; font-weight: 600; font-size: 1.125rem; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary :global(svg) { width: 1.35rem; height: 1.35rem; flex: none; transition: transform .2s ease; color: var(--accent-strong); }
+  .faq details[open] summary :global(svg) { transform: rotate(45deg); }
+  .faq details p { padding: 0 2.5rem 1.5rem 0; color: var(--ink-2); }
+
+  @media (max-width: 860px) { .faq-wrap { grid-template-columns: 1fr; } }
+</style>

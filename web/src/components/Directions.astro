@@ -1,0 +1,164 @@
+---
+// Map + how to get here. The map is an OpenStreetMap embed: no cookies or tracking,
+// unlike a Google Maps iframe, which would need a cookie banner.
+import Icon from './Icon.astro';
+import type { SiteSettings } from '../lib/types';
+
+interface Props { settings: SiteSettings }
+const { settings: s } = Astro.props;
+const g = s.gettingHere;
+const geo = s.geo;
+const addressLine = `${s.address.street}, ${s.address.postalCode} ${s.address.city}`;
+const destination = geo ? `${geo.lat},${geo.lng}` : addressLine;
+const carUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+const walkUrl = g?.station
+  ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${g.station}, ${s.address.city}`)}&destination=${encodeURIComponent(destination)}&travelmode=walking`
+  : undefined;
+
+// Bounding box wide enough to show the nearest station (a 5-minute walk is ~400 m).
+const mapSrc = geo
+  ? `https://www.openstreetmap.org/export/embed.html?bbox=${geo.lng - 0.011},${geo.lat - 0.0045},${geo.lng + 0.011},${geo.lat + 0.0045}&layer=mapnik&marker=${geo.lat},${geo.lng}`
+  : undefined;
+---
+<section class="section directions" id="veibeskrivelse" aria-labelledby="veibeskrivelse-tittel">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Veibeskrivelse</p>
+      <h2 id="veibeskrivelse-tittel">Slik finner du {s.name} på {s.address.street}</h2>
+      <p>{addressLine}</p>
+    </div>
+
+    <div class="layout">
+      {mapSrc && (
+        <div class="map reveal" data-map>
+          <iframe
+            src={mapSrc}
+            title={`Kart som viser ${s.name}, ${addressLine}`}
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            tabindex="-1"
+          ></iframe>
+          {/* Blocks the map so scrolling the page doesn't zoom or pan it, until the visitor clicks. */}
+          <button type="button" class="map__shield" data-map-shield aria-label="Aktiver kartet for å zoome og flytte det">
+            <span class="map__hint"><span class="hint--mouse">Klikk for å bruke kartet</span><span class="hint--touch">Trykk for å bruke kartet</span></span>
+          </button>
+          <a class="map__link" href={carUrl} target="_blank" rel="noopener">Åpne i Google Maps <Icon name="arrow" /></a>
+        </div>
+      )}
+
+      <div class="ways">
+        {g?.station && (
+          <article class="way way--train reveal">
+            <span class="way__icon"><Icon name="train" /></span>
+            <h3>Med tog</h3>
+            <p class="way__big">
+              {g.walkMinutes ? <><strong>{g.walkMinutes} min</strong> å gå fra {g.station}</> : g.station}
+            </p>
+            {g.trainText && <p>{g.trainText}</p>}
+            <div class="way__links">
+              {walkUrl && <a href={walkUrl} target="_blank" rel="noopener">Gangvei fra stasjonen <Icon name="arrow" /></a>}
+              <a href="https://www.vy.no" target="_blank" rel="noopener">Togtider hos Vy <Icon name="arrow" /></a>
+            </div>
+          </article>
+        )}
+
+        <article class="way reveal">
+          <span class="way__icon"><Icon name="car" /></span>
+          <h3>Med bil</h3>
+          <p>{g?.carText ?? `Kjør til ${addressLine}.`}</p>
+          <div class="way__links">
+            <a href={carUrl} target="_blank" rel="noopener">Kjørerute i Google Maps <Icon name="arrow" /></a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((map) => {
+    const shield = map.querySelector<HTMLButtonElement>('[data-map-shield]')!;
+    const iframe = map.querySelector('iframe')!;
+
+    const activate = () => {
+      map.classList.add('is-active');
+      iframe.removeAttribute('tabindex');
+      iframe.focus();
+    };
+    const deactivate = () => {
+      if (!map.classList.contains('is-active')) return;
+      map.classList.remove('is-active');
+      iframe.setAttribute('tabindex', '-1');
+    };
+
+    shield.addEventListener('click', activate);
+    // Lock again when the mouse leaves the map, or on a tap/click anywhere else on the page.
+    map.addEventListener('mouseleave', (e) => {
+      // Moving into the iframe can fire mouseleave in some browsers: only lock if the pointer really left the box.
+      const r = map.getBoundingClientRect();
+      const inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+      if (!inside) deactivate();
+    });
+    document.addEventListener('pointerdown', (e) => { if (!map.contains(e.target as Node)) deactivate(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') deactivate(); });
+  });
+</script>
+
+<style>
+  .section-head p { font-weight: 550; color: var(--ink); }
+  .layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem; }
+
+  .map { position: relative; min-height: 26rem; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); }
+  .map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; filter: grayscale(.35) contrast(1.05); }
+  .map__shield {
+    position: absolute; inset: 0; z-index: 1; width: 100%; border: 0; padding: 0; margin: 0;
+    background: transparent; cursor: pointer; display: grid; place-items: center;
+    transition: background .2s ease;
+  }
+  .map__hint {
+    padding: .6rem 1.1rem; border-radius: 999px; background: rgb(21 24 28 / .82); color: #fff;
+    font: inherit; font-size: .9375rem; font-weight: 600; backdrop-filter: blur(6px);
+    opacity: 0; transform: translateY(4px); transition: opacity .2s ease, transform .2s ease; pointer-events: none;
+  }
+  .hint--touch { display: none; }
+  .map__shield:hover { background: rgb(21 24 28 / .08); }
+  .map__shield:hover .map__hint,
+  .map__shield:focus-visible .map__hint { opacity: 1; transform: none; }
+  .map__shield:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+  @media (hover: none) {
+    .hint--mouse { display: none; }
+    .hint--touch { display: inline; }
+    .map__shield { place-items: start center; padding-top: .875rem; }
+    .map__hint { opacity: 1; transform: none; font-size: .875rem; }
+  }
+  .map.is-active .map__shield { display: none; }
+  .map.is-active { box-shadow: 0 0 0 2px var(--ink); }
+
+  .map__link {
+    z-index: 2;
+    position: absolute; right: .875rem; bottom: .875rem; display: inline-flex; gap: .4rem; align-items: center;
+    padding: .55rem .95rem; border-radius: 999px; background: var(--surface); box-shadow: 0 6px 24px rgb(21 24 28 / .16);
+    font-size: .875rem; font-weight: 600; text-decoration: none;
+  }
+  .map__link :global(svg) { width: 1rem; height: 1rem; }
+
+  .ways { display: grid; gap: 1rem; align-content: start; }
+  .way { display: grid; gap: .6rem; padding: 1.75rem; border-radius: var(--radius); background: var(--surface); }
+  .way--train { background: var(--dark); color: var(--on-dark); }
+  .way.way--train p { color: var(--on-dark-2); }
+  .way p { color: var(--ink-2); }
+  .way__icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-strong); margin-bottom: .35rem; }
+  .way--train .way__icon { color: var(--accent); }
+  .way__icon :global(svg) { width: 1.4rem; height: 1.4rem; }
+  .way .way__big { font-size: 1.25rem; color: inherit; letter-spacing: -0.01em; }
+  .way__big strong { color: var(--accent); font-size: 1.75rem; letter-spacing: -0.03em; }
+  .way__links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .4rem; }
+  .way__links a { display: inline-flex; gap: .35rem; align-items: center; font-weight: 600; font-size: .9375rem; text-decoration: none; }
+  .way__links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .way__links :global(svg) { width: 1rem; height: 1rem; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .map { min-height: 20rem; }
+  }
+</style>

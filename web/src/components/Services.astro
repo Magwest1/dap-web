@@ -1,0 +1,79 @@
+---
+import Icon from './Icon.astro';
+import type { Service } from '../lib/types';
+
+interface Props { services: Service[]; city: string }
+const { services, city } = Astro.props;
+const nok = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
+---
+<section class="section section--dark" id="tjenester">
+  <div class="container">
+    <div class="section-head reveal">
+      <p class="eyebrow">Tjenester</p>
+      <h2>Service og reparasjon i {city}</h2>
+      <p>Alle bilmerker. Du får alltid pris før vi starter.</p>
+    </div>
+
+    <ul class="bento">
+      {services.map((s) => (
+        <li class:list={['reveal', { 'card--featured': s.featured }]}>
+          {/* Clicking a service scrolls to the form with that service ticked (see RepairForm.astro). */}
+          <a class="card" href="#bestill" data-service={s.title}>
+            <span class="card__icon"><Icon name={s.icon} /></span>
+            <h3>{s.title}</h3>
+            <p>{s.summary}</p>
+            <p class="card__price">
+              <span>{s.priceFrom ? <>fra <strong>{nok.format(s.priceFrom)},-</strong></> : s.priceNote ?? 'Pris etter avtale'}</span>
+              <span class="card__cta">Bestill <Icon name="arrow" /></span>
+            </p>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    {services.some((x) => x.slug && x.body) && (
+      <p class="more reveal">
+        Les mer:
+        {services.filter((x) => x.slug && x.body).map((x) => <a href={`/tjenester/${x.slug}/`}>{x.title} i {city}</a>)}
+      </p>
+    )}
+
+    <div class="services__cta reveal">
+      <p>Finner du ikke det du leter etter?</p>
+      <a class="btn btn--primary" href="#bestill">Send en forespørsel <Icon name="arrow" /></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .bento { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .bento > li { display: flex; }
+  .card {
+    flex: 1; color: inherit; text-decoration: none; cursor: pointer;
+    display: flex; flex-direction: column; gap: .5rem; padding: 1.5rem;
+    background: var(--dark-2); border: 1px solid #2a2f36; border-radius: var(--radius);
+    transition: border-color .2s ease, transform .2s ease;
+  }
+  .card:hover { border-color: #4a525c; transform: translateY(-2px); }
+  .card__price { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .card__cta { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; color: var(--accent); opacity: .85; transition: opacity .2s ease, gap .2s ease; }
+  .card__cta :global(svg) { width: 1rem; height: 1rem; }
+  .card:hover .card__cta, .card:focus-visible .card__cta { opacity: 1; gap: .5rem; }
+  .card p { color: var(--on-dark-2); font-size: .9688rem; }
+  .card__icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); margin-bottom: .75rem; }
+  .card__icon :global(svg) { width: 1.4rem; height: 1.4rem; }
+  .card__price { margin-top: auto; padding-top: 1rem; font-size: .9375rem; }
+  .card__price strong { color: var(--on-dark); font-size: 1.25rem; letter-spacing: -0.01em; }
+
+  .card--featured { grid-column: span 2; }
+  .card--featured .card { padding: 2rem; }
+  .card--featured h3 { font-size: 1.625rem; }
+  .card--featured p:not(.card__price) { font-size: 1.0625rem; max-width: 26rem; }
+
+  .more { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 1.75rem; color: var(--on-dark-2); font-size: .9375rem; }
+  .more a { color: var(--on-dark); font-weight: 600; text-underline-offset: 3px; }
+  .services__cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid #2a2f36; color: var(--on-dark-2); }
+
+  @media (max-width: 960px) { .bento { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .bento { grid-template-columns: 1fr; } .card--featured { grid-column: auto; } }
+</style>

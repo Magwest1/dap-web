@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { getContent } from '../lib/sanity';
+const { settings: s } = await getContent();
+---
+<Base title="Takk for henvendelsen" noindex>
+  <section class="section">
+    <div class="container narrow">
+      <p class="eyebrow">Mottatt</p>
+      <h1>Takk! Vi ringer deg snart.</h1>
+      <p>Vi svarer normalt innen én arbeidsdag. Haster det, ring oss på <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`}>{s.phone}</a>.</p>
+      <a class="btn btn--primary" href="/">Tilbake til forsiden</a>
+    </div>
+  </section>
+</Base>
+<style>
+  .narrow { max-width: 44rem; display: grid; gap: 1.5rem; justify-items: start; }
+  .narrow p:not(.eyebrow) { font-size: 1.1875rem; color: var(--ink-2); }
+</style>
